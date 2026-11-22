@@ -54,3 +54,6 @@ secinfra-rust
 .claude/worktrees/
 **/**/.DS_Store
 .DS_Store
+
+# Scratch work (probes, logs, staged inputs)
+.scratch/
