@@ -226,7 +226,10 @@ where
             .by_index(index)
             .with_context(|| format!("failed to read submissions zip entry {index}"))?;
 
-        let filename = file.name().to_string();
+        let filename = file
+            .name()
+            .with_context(|| format!("failed to decode submissions zip entry name {index}"))?
+            .to_string();
         if !filename.starts_with("CIK") {
             continue;
         }
@@ -426,7 +429,9 @@ fn collect_cik_filenames(submissions_zip_path: &Path) -> Result<Vec<String>> {
         let file = archive
             .by_index(index)
             .with_context(|| format!("failed to read submissions zip entry {index}"))?;
-        let filename = file.name();
+        let filename = file
+            .name()
+            .with_context(|| format!("failed to decode submissions zip entry name {index}"))?;
         if filename.starts_with("CIK") {
             filenames.push(filename.to_string());
         }
