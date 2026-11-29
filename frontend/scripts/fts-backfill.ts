@@ -38,25 +38,28 @@ function exec(sql: string): D1Result[] {
   return JSON.parse(out.slice(out.indexOf('[')));
 }
 
-// Count rows instead of trusting `meta.changes`: local `wrangler --json` reports
-// only `duration`, which made every local chunk look empty and stop the loop early.
-function indexedRows(): number {
-  const n = Number(exec('SELECT count(*) AS n FROM exhibits_fts')[0]?.results?.[0]?.n);
-  if (!Number.isFinite(n)) throw new Error('could not read the exhibits_fts row count');
+// Progress is measured as the number of exhibits still missing from the index,
+// not from `meta.changes` (local `wrangler --json` omits it) and not from the
+// total FTS row count (concurrent trigger writes would skew that and end or
+// extend the loop wrongly). Stop when nothing is missing; fail if a chunk
+// makes no progress instead of spinning.
+const MISSING = `SELECT count(*) AS n FROM exhibits e
+  WHERE NOT EXISTS (SELECT 1 FROM exhibits_fts f WHERE f.id = e.id)`;
+
+function missingRows(): number {
+  const n = Number(exec(MISSING)[0]?.results?.[0]?.n);
+  if (!Number.isFinite(n)) throw new Error('could not count exhibits missing from exhibits_fts');
   return n;
 }
 
-function run(): number {
-  const before = indexedRows();
+let missing = missingRows();
+const start = missing;
+console.log(`missing ${missing}`);
+while (missing > 0) {
   exec(SQL);
-  return indexedRows() - before;
+  const next = missingRows();
+  if (next >= missing) throw new Error(`no progress: ${next} exhibits still missing from exhibits_fts`);
+  console.log(`indexed ${missing - next}, missing ${next}`);
+  missing = next;
 }
-
-let total = 0;
-for (;;) {
-  const n = run();
-  total += n;
-  console.log(`indexed ${n} (total ${total})`);
-  if (n < CHUNK) break;
-}
-console.log(`done: ${total} rows added to exhibits_fts`);
+console.log(`done: ${start} exhibits were missing, 0 remain`);

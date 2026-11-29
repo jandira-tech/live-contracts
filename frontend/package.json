@@ -2,6 +2,9 @@
   "name": "sec-ex10-frontend",
   "type": "module",
   "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=22.18"
+  },
   "version": "0.1.0",
   "private": true,
   "scripts": {
