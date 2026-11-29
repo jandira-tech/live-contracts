@@ -46,7 +46,7 @@ text-size preference in `localStorage` (`asr-size`).
 
 Fonts are self-hosted (latin-subset variable woff2 in `public/fonts/`, no external request):
 **Libre Franklin** (body/display) and **Roboto Mono** (labels, wordmark, code); Departure Mono is
-the mono fallback. `bun run test:fonts` guards the font wiring and `bun run test:design` guards
+the mono fallback. `pnpm test:fonts` guards the font wiring and `pnpm test:design` guards
 the navbar, tokens, type floors and the no-emoji rule.
 
 ## Card headlines
@@ -68,17 +68,17 @@ scanned pages captured, image-only on EDGAR, or text pending.
 ## Develop / deploy
 
 ```bash
-bun install
-bun run db:setup         # migrate + seed the LOCAL D1 that astro dev reads (.wrangler/state)
-bun run dev              # http://localhost:4321
-bun run build            # fast — only /404 is static; everything else is SSR
-bun run check            # astro check (0 errors expected)
-bun run test:unit        # vitest on the Workers pool with a local D1
-bun run test:fonts       # font-loading guard (no server needed)
-bun run test:design      # design-system conformance guard (no server needed)
-bun run test:smoke       # BASE=<url> node test/smoke.mjs
-bun run db:migrate       # wrangler d1 migrations apply sec-ex10 --remote (run BEFORE deploying 0003)
-bun run db:fts-backfill -- --remote   # one-off, resumable: index rows that predate the FTS triggers
+pnpm install
+pnpm db:setup            # migrate + seed the LOCAL D1 that astro dev reads (.wrangler/state)
+pnpm dev                 # http://localhost:4321
+pnpm build               # fast — only /404 is static; everything else is SSR
+pnpm check               # astro check (0 errors expected)
+pnpm test:unit           # vitest on the Workers pool with a local D1
+pnpm test:fonts          # font-loading guard (no server needed)
+pnpm test:design         # design-system conformance guard (no server needed)
+pnpm test:smoke          # BASE=<url> node test/smoke.mjs
+pnpm db:migrate          # wrangler d1 migrations apply sec-ex10 --remote (run BEFORE deploying 0003)
+pnpm db:fts-backfill --remote         # one-off, resumable: index rows that predate the FTS triggers
 wrangler deploy          # deploy code changes (content needs no redeploy)
 ```
 

@@ -56,7 +56,7 @@ cloudflared tunnel run sec-api
 
 ```bash
 cd frontend
-bun install && bun run build         # astro build (only /404 is static; everything else is SSR)
+pnpm install && pnpm build          # astro build (only /404 is static; everything else is SSR)
 wrangler secret put SEC_API_KEY      # the key the API expects
 # set SEC_API_URL in wrangler.jsonc -> the HF Space URL (or the tunnel hostname)
 wrangler deploy

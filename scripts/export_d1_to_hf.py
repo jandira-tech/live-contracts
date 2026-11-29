@@ -9,7 +9,7 @@ the machine's existing `wrangler login` — **no Cloudflare API token required**
 manual/local run. (For an unattended GitHub Action / cron, wrangler authenticates via a
 CLOUDFLARE_API_TOKEN env var scoped `D1:Read` — the one place a token is still needed.)
 
-Run from the repo root (needs `frontend/wrangler.jsonc` + `cd frontend && bun install`):
+Run from the repo root (needs `frontend/wrangler.jsonc` + `cd frontend && pnpm install`):
     HF_TOKEN=... uv run scripts/export_d1_to_hf.py
 """
 import json

@@ -22,11 +22,11 @@ concurrency:
 
 jobs:
   # ---------------------------------------------------------------------------
-  # Static analysis — quick tools only (uv / bun / cargo). Advisory: every step
+  # Static analysis — quick tools only (uv / pnpm / cargo). Advisory: every step
   # is `|| true` so this job is informational and can never block the LLM review.
   # ---------------------------------------------------------------------------
   static:
-    name: Static analysis (uv / bun / cargo)
+    name: Static analysis (uv / pnpm / cargo)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -39,8 +39,18 @@ jobs:
         with:
           version: latest
 
-      - name: Install bun
-        uses: oven-sh/setup-bun@v2
+      - name: Install pnpm (version from frontend/package.json "packageManager")
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+
+      - name: Install Node
+        uses: actions/setup-node@v4
+        with:
+          # Reads engines.node (>=22.18, needed for native .ts stripping in scripts/).
+          node-version-file: frontend/package.json
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
 
       - name: Python — ruff (lint + format check)
         run: |
@@ -55,22 +65,25 @@ jobs:
             echo "No Python files; skipping."
           fi
 
-      - name: TypeScript / JavaScript — biome + tsc
+      - name: TypeScript / JavaScript — oxlint + oxfmt + astro check + tsc scripts (frontend)
+        working-directory: frontend
         run: |
-          if git ls-files '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs' | grep -q .; then
-            echo "::group::biome ci"
-            bunx --bun @biomejs/biome ci --diagnostic-level=error . || true
-            echo "::endgroup::"
-            if [ -f tsconfig.json ]; then
-              echo "::group::tsc --noEmit"
-              bunx --bun typescript tsc --noEmit || true
-              echo "::endgroup::"
-            fi
-          else
-            echo "No TS/JS files; skipping."
-          fi
+          pnpm install --frozen-lockfile
+          echo "::group::oxlint"
+          pnpm lint || true
+          echo "::endgroup::"
+          echo "::group::oxfmt --check"
+          pnpm fmt:check || true
+          echo "::endgroup::"
+          echo "::group::astro check"
+          pnpm check || true
+          echo "::endgroup::"
+          echo "::group::tsc scripts/ (astro check excludes it)"
+          pnpm exec tsc -p scripts/tsconfig.json || true
+          echo "::endgroup::"
 
-      - name: Rust — fmt + clippy
+      - name: Rust — fmt + clippy (backend-rust)
+        working-directory: backend-rust
         run: |
           if git ls-files '*.rs' | grep -q .; then
             rustup component add clippy rustfmt 2>/dev/null || true

@@ -1,6 +1,10 @@
 {
   "name": "sec-ex10-frontend",
   "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=22.18"
+  },
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -17,8 +21,8 @@
     "fmt:check": "oxfmt --check",
     "lint": "oxlint",
     "db:generate": "drizzle-kit generate",
-    "db:setup": "bun run scripts/seed-local-d1.ts",
-    "db:fts-backfill": "bun run scripts/fts-backfill.ts",
+    "db:setup": "node scripts/seed-local-d1.ts",
+    "db:fts-backfill": "node scripts/fts-backfill.ts",
     "db:migrate": "wrangler d1 migrations apply sec-ex10 --remote"
   },
   "dependencies": {
@@ -36,13 +40,15 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.9",
     "@astrojs/compiler-rs": "^0.5.2",
-    "@cloudflare/vitest-pool-workers": "^0.17.0",
+    "@cloudflare/vitest-pool-workers": "^0.23.0",
     "@cloudflare/workers-types": "^4.20241127.0",
+    "@types/node": "^26.6.11",
     "drizzle-kit": "^0.31.10",
     "oxfmt": "^0.76.0",
     "oxlint": "^1.91.0",
     "oxlint-tsgolint": "^7.0.2006",
     "typescript": "^6.0.3",
-    "vitest": "^4.1.9"
+    "vitest": "^4.1.9",
+    "wrangler": "^4.157.0"
   }
 }

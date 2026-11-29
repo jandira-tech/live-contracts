@@ -1,0 +1,10 @@
+{
+  // Operator scripts run under Node (`node scripts/*.ts`, native type stripping), not workerd.
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
+  "include": ["./*.ts"]
+}

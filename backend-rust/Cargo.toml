@@ -24,4 +24,6 @@ base64 = "0.22"
 rusqlite = { version = "0.40.0", features = ["bundled"] }
 
 [dev-dependencies]
+parquet = "60"
+zip = { version = ">=9.0.5, <10", default-features = false, features = ["deflate"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "test-util"] }

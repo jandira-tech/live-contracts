@@ -9,7 +9,7 @@ Exports the full D1 `exhibits` table to `data/exhibits.parquet` in the public HF
 id-keyset pages (`WHERE id > ? ORDER BY id LIMIT 100`), writes a parquet file, and uploads it
 with `huggingface_hub`.
 
-Run from the repo root (needs `frontend/wrangler.jsonc`; run `cd frontend && bun install` once):
+Run from the repo root (needs `frontend/wrangler.jsonc`; run `cd frontend && pnpm install` once):
 
 ```bash
 HF_TOKEN=... uv run scripts/export_d1_to_hf.py
