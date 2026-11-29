@@ -11,9 +11,13 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { WRANGLER_BIN } from './wrangler.ts';
+
 const dir = join(import.meta.dirname, '../migrations');
 function wrangler(...a: string[]): void {
-  const p = spawnSync('pnpm', ['exec', 'wrangler', 'd1', 'execute', 'sec-ex10', '--local', ...a], { stdio: 'inherit' });
+  const p = spawnSync(process.execPath, [WRANGLER_BIN, 'd1', 'execute', 'sec-ex10', '--local', ...a], {
+    stdio: 'inherit',
+  });
   if (p.error) throw p.error;
   if (p.status !== 0) throw new Error(`wrangler failed: ${a.join(' ')}`);
 }

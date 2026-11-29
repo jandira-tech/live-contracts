@@ -11,6 +11,8 @@
  */
 import { spawnSync } from 'node:child_process';
 
+import { WRANGLER_BIN } from './wrangler.ts';
+
 const args = process.argv.slice(2);
 const remote = args.includes('--remote');
 const envIdx = args.indexOf('--env');
@@ -26,9 +28,9 @@ const SQL = `INSERT INTO exhibits_fts(id, description, markdown)
 type D1Result = { results?: Record<string, unknown>[] };
 
 function exec(sql: string): D1Result[] {
-  const cmd = ['exec', 'wrangler', 'd1', 'execute', DB, remote ? '--remote' : '--local', '--json', '--command', sql];
+  const cmd = [WRANGLER_BIN, 'd1', 'execute', DB, remote ? '--remote' : '--local', '--json', '--command', sql];
   if (env) cmd.push('--env', env);
-  const proc = spawnSync('pnpm', cmd, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const proc = spawnSync(process.execPath, cmd, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (proc.error) throw proc.error;
   const out = proc.stdout;
   const err = proc.stderr;
