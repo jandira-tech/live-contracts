@@ -23,7 +23,6 @@
     ".wrangler",
     "dogfood-output",
     "pnpm-lock.yaml",
-    "bun.lock",
     "**/*.css"
   ]
 }

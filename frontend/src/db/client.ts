@@ -8,11 +8,11 @@ let _db: DB | null = null;
 
 // Singleton handle over the D1 binding. The Cloudflare adapter provides `DB` in
 // production AND in `astro dev` (a local miniflare database under .wrangler/state;
-// seed it with `bun run db:setup`). There is no other backend.
+// seed it with `pnpm db:setup`). There is no other backend.
 export function getDb(): DB {
   if (_db) return _db;
   const d1 = (env as unknown as Env | undefined)?.DB;
-  if (!d1) throw new Error('D1 binding `DB` is missing: check wrangler.jsonc (and run `bun run db:setup` locally).');
+  if (!d1) throw new Error('D1 binding `DB` is missing: check wrangler.jsonc (and run `pnpm db:setup` locally).');
   _db = drizzle(d1, { schema });
   return _db;
 }

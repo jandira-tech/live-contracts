@@ -5,8 +5,10 @@ allowBuilds:
   workerd: true
 
 # Security floors for transitive dev dependencies (issue #93, Dependabot).
-# @cloudflare/vitest-pool-workers pins an older wrangler/miniflare, and drizzle-kit
-# still pulls esbuild 0.18 through @esbuild-kit. Drop each line once upstream catches up.
+# @cloudflare/vitest-pool-workers pins an older wrangler/miniflare and is deprecated at
+# 0.23.0 (renamed @cloudflare/vitest-plugin), so its floors stay until we migrate to the
+# plugin. drizzle-kit still pulls esbuild 0.18 through @esbuild-kit; drop that line once
+# drizzle-kit stops depending on it.
 overrides:
   "@esbuild-kit/core-utils>esbuild": ^0.25.0
   "sharp@<0.35.5": ^0.35.5

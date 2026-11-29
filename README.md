@@ -71,8 +71,8 @@ DEPLOYMENT.md  end-to-end deploy guide (backend worker + D1 + Worker)
 # backend
 cd backend && uv pip install -e . && PYTHONPATH=. python -m pytest tests/
 # frontend
-cd frontend && bun install && bun run dev      # http://localhost:4321
-bun run test:fonts                              # font-loading guard
+cd frontend && pnpm install && pnpm dev        # http://localhost:4321
+pnpm test:fonts                                 # font-loading guard
 ```
 
 Deploy: see [DEPLOYMENT.md](./DEPLOYMENT.md).
