@@ -47,7 +47,8 @@ jobs:
       - name: Install Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          # Reads engines.node (>=22.18, needed for native .ts stripping in scripts/).
+          node-version-file: frontend/package.json
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
 
@@ -64,7 +65,7 @@ jobs:
             echo "No Python files; skipping."
           fi
 
-      - name: TypeScript / JavaScript — oxlint + oxfmt + astro check (frontend)
+      - name: TypeScript / JavaScript — oxlint + oxfmt + astro check + tsc scripts (frontend)
         working-directory: frontend
         run: |
           pnpm install --frozen-lockfile
@@ -76,6 +77,9 @@ jobs:
           echo "::endgroup::"
           echo "::group::astro check"
           pnpm check || true
+          echo "::endgroup::"
+          echo "::group::tsc scripts/ (astro check excludes it)"
+          pnpm exec tsc -p scripts/tsconfig.json || true
           echo "::endgroup::"
 
       - name: Rust — fmt + clippy (backend-rust)
