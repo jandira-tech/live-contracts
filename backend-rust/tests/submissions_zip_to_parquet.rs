@@ -8,6 +8,7 @@ use std::io::Write;
 use std::path::PathBuf;
 
 use parquet::file::reader::{FileReader, SerializedFileReader};
+use parquet::record::Field;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
@@ -18,9 +19,10 @@ fn scratch_dir(name: &str) -> PathBuf {
     dir
 }
 
-#[test]
-fn deflated_submissions_zip_becomes_parquet_rows() {
-    let dir = scratch_dir("submissions_zip_to_parquet");
+/// `workers == 1` takes the serial route; `workers > 1` takes the parallel route,
+/// which lists names with `collect_cik_filenames` and reopens entries by name.
+fn deflated_submissions_zip_becomes_parquet_rows(workers: usize) {
+    let dir = scratch_dir(&format!("submissions_zip_to_parquet_{workers}"));
     let zip_path = dir.join("submissions.zip");
     let parquet_path = dir.join("submissions.parquet");
 
@@ -34,7 +36,8 @@ fn deflated_submissions_zip_becomes_parquet_rows() {
     )
     .unwrap();
     // Overflow file: rows live at the root.
-    zip.start_file("CIK0000000002-submissions-001.json", options).unwrap();
+    zip.start_file("CIK0000000002-submissions-001.json", options)
+        .unwrap();
     zip.write_all(br#"{"accessionNumber":["0000000002-26-000001"],"form":["10-K"]}"#)
         .unwrap();
     // Not a CIK file: must be ignored.
@@ -46,14 +49,18 @@ fn deflated_submissions_zip_becomes_parquet_rows() {
         &parquet_path,
         &zip_path,
         Some(vec!["accessionNumber".into(), "form".into()]),
-        Some(1),
+        Some(workers),
     )
     .expect("zip -> parquet");
 
-    assert_eq!(stats.files_processed, 2, "both CIK files read, README skipped");
+    assert_eq!(
+        stats.files_processed, 2,
+        "both CIK files read, README skipped"
+    );
     assert_eq!(stats.filings_written, 3);
 
-    let reader = SerializedFileReader::new(File::open(&parquet_path).unwrap()).expect("valid parquet");
+    let reader =
+        SerializedFileReader::new(File::open(&parquet_path).unwrap()).expect("valid parquet");
     let meta = reader.metadata().file_metadata();
     assert_eq!(meta.num_rows(), 3);
     let names: Vec<_> = meta
@@ -62,6 +69,49 @@ fn deflated_submissions_zip_becomes_parquet_rows() {
         .iter()
         .map(|c| c.name().to_string())
         .collect();
-    assert!(names.iter().any(|n| n == "accessionNumber"), "columns: {names:?}");
+    assert!(
+        names.iter().any(|n| n == "accessionNumber"),
+        "columns: {names:?}"
+    );
     assert!(names.iter().any(|n| n == "form"), "columns: {names:?}");
+
+    // Decode every row, not just the counts, so a write-path regression shows up.
+    let mut rows: Vec<(String, String)> = reader
+        .get_row_iter(None)
+        .expect("row iterator")
+        .map(|row| {
+            let row = row.expect("decode row");
+            let mut accession = None;
+            let mut form = None;
+            for (name, field) in row.get_column_iter() {
+                if let Field::Str(v) = field {
+                    match name.as_str() {
+                        "accessionNumber" => accession = Some(v.clone()),
+                        "form" => form = Some(v.clone()),
+                        _ => {}
+                    }
+                }
+            }
+            (accession.expect("accessionNumber"), form.expect("form"))
+        })
+        .collect();
+    rows.sort();
+    assert_eq!(
+        rows,
+        vec![
+            ("0000000001-26-000001".to_string(), "8-K".to_string()),
+            ("0000000001-26-000002".to_string(), "10-Q".to_string()),
+            ("0000000002-26-000001".to_string(), "10-K".to_string()),
+        ]
+    );
+}
+
+#[test]
+fn serial_route() {
+    deflated_submissions_zip_becomes_parquet_rows(1);
+}
+
+#[test]
+fn parallel_route() {
+    deflated_submissions_zip_becomes_parquet_rows(2);
 }
