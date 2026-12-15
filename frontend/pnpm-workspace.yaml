@@ -18,3 +18,7 @@ overrides:
   "ws@>=8 <8.23.0": ^8.23.0
   # @cloudflare/vitest-pool-workers pins zod 4.4.3 (GHSA-mrhx-c7xc-m3w5).
   "zod@>=4 <4.6.6": ^4.6.6
+  # svgo 4.1.0 (via astro) asks for css-what ^7; 8.1.0 fixes GHSA-4x64-245j-54h4
+  # and GHSA-9j36-46c5-8qff (alerts #42, #43). 8.0 only drops the CommonJS build,
+  # and svgo's ESM entry imports it as ESM. Drop once svgo moves to css-what 8.
+  "css-what@>=3 <8.1.0": ^8.1.0
