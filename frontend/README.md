@@ -24,6 +24,9 @@ The live loaders in `src/loaders/` call those functions, which default to `getDb
 - **Detail** (`/agreement/[id]`) — markdown → HTML with relative image refs resolved against the EDGAR
   filing folder (image-only exhibits); captured exhibit images; sticky filing aside with Export to
   Cicero, the SEC filing and a Markdown view.
+- **Saved** (`/saved`, `/saved?id=`) — every agreement a reader opens is kept whole in their own browser
+  (IndexedDB, `src/scripts/shelf-db.ts`); nothing is sent to the server. Text copied from an agreement
+  carries its citation, and the print stylesheet puts the citation and page number on every page.
 - **Search** (`/search?q=`, `Accept: text/markdown`, MCP `search_agreements`) — external-content FTS5
   index (`exhibits_fts`, migration 0003) keyed on `exhibits.rowid`, so markdown is not stored twice.
   Every token is quoted so FTS operators in user input are literal. Snippets are computed only for

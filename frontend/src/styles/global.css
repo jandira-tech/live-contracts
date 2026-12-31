@@ -157,14 +157,20 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .sizes button + button { border-left: 1px solid var(--ink); }
 .sizes button.on { background: var(--ink); color: var(--on-dark); }
 
-/* Mobile bottom bar: the three primary routes, 44px targets, thumb reach. */
+@media (max-width: 430px) { .hdr .wm { font-size: 11px; letter-spacing: .02em; } }
+/* Below 360px the text-size toggle gives way: the wordmark and Contact need the room. */
+@media (max-width: 359px) { .sizes { display: none; } }
+
+/* Mobile bottom bar: the four primary routes, 44px targets, thumb reach. */
 .mbar { display: none; }
 @media (max-width: 760px) {
   .hdr .wrap { height: 60px; }
   .hdr .sub { display: none; }
   .hdr .nav-links a:not(.nav-contact) { display: none; }
   .hdr .nav-links { gap: 0; }
-  .mbar { display: grid; grid-template-columns: 1fr 1fr 1fr; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: var(--ink); color: var(--on-dark); border-top: 1px solid var(--on-dark-line); height: 60px; padding: 0 10px; padding-bottom: env(safe-area-inset-bottom); }
+  .hdr .wrap, .hdr .hright { gap: 10px; }
+  .nav-links a.nav-contact { white-space: nowrap; padding: 6px 9px; }
+  .mbar { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: var(--ink); color: var(--on-dark); border-top: 1px solid var(--on-dark-line); height: 60px; padding: 0 10px; padding-bottom: env(safe-area-inset-bottom); }
   .mbar a { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; font-family: var(--mono); font-weight: 600; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--on-dark-muted); }
   .mbar a.is-current { color: var(--on-dark); }
   .mbar a.is-current b { display: inline-block; width: 9px; height: 9px; background: var(--mark-on-dark); }
@@ -404,7 +410,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .p-aside .items { margin: 0; padding: 0; list-style: none; }
 .p-aside .items li { font-size: var(--fs-xs); padding: 6px 0 6px 20px; border-top: 1px solid var(--faint); position: relative; }
 .p-aside .items li::before { content: ''; position: absolute; left: 0; top: 12px; width: 9px; height: 9px; background: var(--mark); }
-@media (max-width: 860px) { .p-body { grid-template-columns: 1fr; gap: 20px; } .p-aside { position: static; } }
+@media (max-width: 860px) { .p-body { grid-template-columns: minmax(0, 1fr); gap: 20px; } .p-aside { position: static; } }
 .p-body > .prose, .p-body > .sl-gallery { margin-top: 0; }
 
 /* =========================================================================
@@ -436,6 +442,8 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .prose .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .prose table { border-collapse: collapse; width: 100%; }
 .prose td, .prose th { border: 1px solid var(--faint); padding: .4rem .6rem; text-align: left; }
+.prose { overflow-wrap: break-word; }
+@media screen and (max-width: 860px) { .prose table { display: block; overflow-x: auto; } }
 @media (max-width: 560px) { .prose table { font-size: var(--fs-xs); } }
 
 .sl-gallery { border: 1px solid var(--ink); padding: 20px 24px; background: var(--surface); margin-top: calc(40px * var(--space-scale)); }
@@ -453,7 +461,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .foot-top .wm { color: var(--on-dark); }
 .foot-top .wm i { color: var(--on-dark); opacity: .45; }
 .foot-top .c { font-family: var(--mono); font-weight: var(--mono-weight); font-size: var(--fs-label); letter-spacing: .06em; text-transform: uppercase; color: var(--on-dark-dim); margin-top: 8px; }
-.foot-social { display: flex; gap: 10px; }
+.foot-social { display: flex; flex-wrap: wrap; gap: 10px; }
 .foot-social a { font-family: var(--mono); font-weight: var(--mono-weight); font-size: 12px; letter-spacing: .04em; color: var(--on-dark-muted); border: 1px solid var(--on-dark-line); padding: 8px 12px; min-height: 36px; display: inline-flex; align-items: center; transition: border-color var(--t-fast), color var(--t-fast); }
 .foot-social a:hover { border-color: var(--mark-on-dark); color: var(--mark-on-dark); }
 .disclaimer { font-size: 13px; line-height: 1.6; color: var(--on-dark-dim); max-width: 80ch; border-top: 1px solid var(--on-dark-line); padding-top: 22px; }
@@ -472,4 +480,49 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 @media (prefers-reduced-motion: reduce) {
   .sl-doc, .btn, .sl-feed * { transition: none; }
   .nav-links a .live::after, .sl-hero-eyebrow .pulse::after { animation: none; }
+}
+
+/* =========================================================================
+   SHELF — the agreement kept in this browser, the copy toast, the saved list
+   ========================================================================= */
+.shelf { border: 1px solid var(--ink); background: var(--surface); padding: 18px 22px; margin-top: calc(40px * var(--space-scale)); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 28px; }
+.shelf p { flex: 1 1 320px; margin: 0; font-size: var(--fs-sm); line-height: 1.5; max-width: 58ch; }
+.shelf-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sl-hero .shelf-actions { margin-top: 22px; }
+.shelf-actions :is(a, button), .saved-list button { font-family: var(--ff); font-weight: 600; font-size: 14px; line-height: 1.2; color: var(--ink); background: transparent; border: 1px solid var(--ink); padding: 0 13px; min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; transition: background var(--t-fast), color var(--t-fast); }
+.shelf-actions :is(a, button):hover, .saved-list button:hover { background: var(--mark); color: var(--mark-text); }
+.shelf-actions[hidden] { display: none; }
+
+.copy-toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 8px); z-index: 60; background: var(--ink); color: var(--on-dark); font-size: var(--fs-sm); font-weight: 600; padding: 11px 16px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity var(--t-fast), transform var(--t-fast); }
+.copy-toast.on { opacity: 1; transform: translate(-50%, 0); }
+@media (max-width: 760px) { .copy-toast { bottom: calc(76px + env(safe-area-inset-bottom)); } }
+@media (prefers-reduced-motion: reduce) { .copy-toast { transition: none; } }
+
+.saved-list { list-style: none; margin: calc(40px * var(--space-scale)) 0 20px; padding: 0; }
+.saved-list[hidden] { display: none; }
+.saved-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 20px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--faint); }
+.saved-list a { font-weight: 600; font-size: 18px; line-height: 1.3; overflow-wrap: anywhere; }
+.saved-list a:hover { text-decoration: underline; text-decoration-color: var(--mark); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.saved-list span { grid-column: 1; font-size: var(--fs-xs); color: var(--muted); }
+.saved-list button { grid-column: 2; grid-row: 1 / span 2; }
+
+/* =========================================================================
+   PRINT — the agreement and its citation, nothing else
+   ========================================================================= */
+.print-cite { display: none; }
+@media print {
+  html, body { background: #fff; }
+  .hdr, .ftr, .mbar, .p-aside, .shelf, .shelf-actions, .copy-toast, .sl-tail-link, .sl-hero-eyebrow, .sl-hero .lede, .sl-gallery h2 { display: none !important; }
+  .container { max-width: none; padding: 0; margin: 0; }
+  .sl-hero { padding: 0 0 5mm; margin-bottom: 6mm; }
+  .sl-hero.is-doc h1 { font-size: 17pt; max-width: none; margin: 0 0 3mm; }
+  .print-cite { display: block; font-size: 9pt; line-height: 1.45; margin: 0; overflow-wrap: anywhere; }
+  .p-body { display: block; padding: 0; }
+  .prose, .sl-gallery { border: 0; padding: 0; margin: 0; font-size: 10.5pt; line-height: 1.5; }
+  .prose p, .prose li { max-width: none; orphans: 3; widows: 3; }
+  .prose :is(h1, h2, h3, h4) { break-after: avoid; }
+  .prose table { font-size: 9pt; }
+  .prose tr, .sl-gallery img { break-inside: avoid; }
+  .prose .table-scroll { overflow: visible; }
+  .rise { animation: none; }
 }
