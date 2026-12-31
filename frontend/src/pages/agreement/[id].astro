@@ -5,6 +5,8 @@ import type { Ex10Detail } from '../../lib/api';
 import { formatNY, formatYmd } from '../../lib/time';
 import { stripMdHead, resolveEdgarImages, displayTitle } from '../../lib/summary';
 import { renderMarkdown } from '../../lib/render-markdown';
+import { citation, printPageCss } from '../../lib/shelf';
+import CopyToast from '../../components/CopyToast.astro';
 
 // Live SSR via Live Content Collections: fetched at request time by id. No
 // prerender, no rebuild — every agreement is available the moment it's stored.
@@ -28,6 +30,9 @@ const ciceroUrl = detail.markdown
   ? `https://cicero.im/editor?importEx10=${detail.id}`
   : null;
 const f = detail.filing ?? {};
+const cite = citation(detail, title);
+const truncated = detail.markdown_status === 'truncated';
+const hasText = images.length > 0 || Boolean(html);
 
 Astro.response.headers.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
 ---
@@ -46,10 +51,32 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300, stale-while-re
       <a href={detail.filing_url} rel="noopener" target="_blank">View original filing on SEC EDGAR →</a>
       &nbsp;·&nbsp; seen {formatNY(detail.found_at)}
     </p>
+    <p class="print-cite">{cite}{truncated && ' This text is incomplete: the full text is in the SEC filing.'}</p>
   </header>
 
+  {hasText && (
+    <section class="shelf" aria-label="Keep this agreement">
+      <p><strong id="shelf-state" role="status">Keep this agreement.</strong> Whatever you copy or print carries its citation.</p>
+      <div class="shelf-actions">
+        <a href="/saved">Saved agreements</a>
+        <button type="button" data-print>Print or save PDF</button>
+        <button type="button" data-cite>Copy citation</button>
+      </div>
+    </section>
+  )}
+
   <div class="p-body">
-    <div class="p-main">
+    <div
+      class="p-main"
+      id="agreement"
+      data-id={detail.id}
+      data-title={title}
+      data-filer={f.company_name ?? ''}
+      data-cite={cite}
+      data-filing={detail.filing_url}
+      data-truncated={String(truncated)}
+      data-ready={String(hasText)}
+    >
       {images.length > 0 ? (
         <section class="sl-gallery">
           <h2>/ Scanned exhibit · {images.length} page{images.length === 1 ? '' : 's'}</h2>
@@ -84,6 +111,8 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300, stale-while-re
   </div>
 
   <a class="sl-tail-link" href="/agreements/1"><span class="arr" aria-hidden="true">←</span> Back to all agreements</a>
+  {hasText && <CopyToast />}
+  <style is:inline set:html={printPageCss(cite)}></style>
   <script is:inline>
     // "Markdown →" fetches the same URL with Accept: text/markdown and opens it as text.
     document.querySelectorAll('a[data-markdown]').forEach(function (a) {
@@ -98,3 +127,32 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300, stale-while-re
     });
   </script>
 </Base>
+
+<script>
+  import { save } from '../../scripts/shelf-db';
+  import { citeCopies, wireActions } from '../../scripts/agreement-tools';
+
+  const doc = document.getElementById('agreement');
+  const toast = document.getElementById('copy-toast');
+  if (doc?.dataset.ready === 'true' && toast) {
+    const d = doc.dataset;
+    citeCopies(doc, d.cite!, toast);
+    wireActions(doc, () => d.cite!);
+    const state = document.getElementById('shelf-state')!;
+    try {
+      await save({
+        id: d.id!,
+        title: d.title!,
+        filer: d.filer!,
+        citation: d.cite!,
+        filingUrl: d.filing!,
+        truncated: d.truncated === 'true',
+        html: doc.firstElementChild!.innerHTML,
+        savedAt: Date.now(),
+      });
+      state.textContent = 'Saved in this browser, on this device only.';
+    } catch {
+      state.textContent = 'This browser could not save a copy.';
+    }
+  }
+</script>

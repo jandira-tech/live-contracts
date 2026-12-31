@@ -1,0 +1,105 @@
+---
+import Base from '../layouts/Base.astro';
+import CopyToast from '../components/CopyToast.astro';
+
+// The list and the saved text come from the reader's own browser (src/scripts/shelf-db.ts).
+export const prerender = true;
+---
+
+<Base title="Saved agreements" description="Agreements you opened on Live Contracts, kept in this browser.">
+  <header class="sl-hero is-simple is-doc" id="saved-head">
+    <div class="sl-hero-eyebrow"><span>/ Saved in this browser</span></div>
+    <h1 id="saved-title">Saved agreements</h1>
+    <p class="lede" id="saved-lede">
+      Every agreement you open is kept here, on this device only. Clearing your browser data deletes the copies.
+    </p>
+    <p class="print-cite" id="saved-cite"></p>
+    <div class="shelf-actions" id="saved-doc-actions" hidden>
+      <a href="/saved">All saved agreements</a>
+      <a id="saved-live">Live page</a>
+      <a data-filing target="_blank" rel="noopener">Text on SEC EDGAR</a>
+      <button type="button" data-print>Print or save PDF</button>
+      <button type="button" data-cite>Copy citation</button>
+    </div>
+  </header>
+  <noscript><p class="empty">Saved agreements need JavaScript.</p></noscript>
+  <p class="empty" id="saved-empty" hidden></p>
+  <ul class="saved-list" id="saved-list" hidden></ul>
+  <div class="shelf-actions" id="saved-all" hidden><button type="button" id="saved-clear">Remove all</button></div>
+  <article class="prose" id="saved-doc" hidden></article>
+  <CopyToast />
+</Base>
+
+<script>
+  import { all, clear, get, remove, type SavedAgreement } from '../scripts/shelf-db';
+  import { citeCopies, wireActions } from '../scripts/agreement-tools';
+  import { printPageCss } from '../lib/shelf';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const day = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' });
+
+  function empty(text: string) {
+    $('saved-empty').textContent = text;
+    $('saved-empty').hidden = false;
+  }
+
+  function showDoc(a: SavedAgreement) {
+    document.title = `${a.title} (saved)`;
+    $('saved-title').textContent = a.title;
+    $('saved-lede').textContent =
+      `Your copy, saved ${day.format(a.savedAt)}.${a.truncated ? ' This text is incomplete: the full text is on SEC EDGAR.' : ''}`;
+    $('saved-cite').textContent = a.citation;
+    $<HTMLAnchorElement>('saved-live').href = `/agreement/${encodeURIComponent(a.id)}`;
+    document.querySelectorAll<HTMLAnchorElement>('[data-filing]').forEach((l) => (l.href = a.filingUrl));
+    // This site's own rendered HTML, stored by the agreement page on this origin.
+    $('saved-doc').innerHTML = a.html;
+    $('saved-doc').hidden = $('saved-doc-actions').hidden = false;
+    const style = document.createElement('style');
+    style.textContent = printPageCss(a.citation);
+    document.head.appendChild(style);
+    citeCopies($('saved-doc'), a.citation, $('copy-toast'));
+    wireActions($('saved-doc'), () => a.citation);
+  }
+
+  async function showList() {
+    const items = (await all()).sort((a, b) => b.savedAt - a.savedAt);
+    $('saved-list').hidden = $('saved-all').hidden = items.length === 0;
+    if (!items.length) return empty('Nothing saved yet. Open an agreement and it will be here.');
+    $('saved-list').replaceChildren(
+      ...items.map((a) => {
+        const li = document.createElement('li');
+        const link = document.createElement('a');
+        link.href = `/saved?id=${encodeURIComponent(a.id)}`;
+        link.textContent = a.title;
+        const meta = document.createElement('span');
+        meta.textContent = [a.filer, `saved ${day.format(a.savedAt)}`].filter(Boolean).join(' · ');
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = 'Remove';
+        b.setAttribute('aria-label', `Remove ${a.title}`);
+        b.addEventListener('click', async () => {
+          await remove(a.id);
+          await showList();
+        });
+        for (const el of [link, meta, b]) li.appendChild(el);
+        return li;
+      }),
+    );
+  }
+
+  $('saved-clear').addEventListener('click', async () => {
+    await clear();
+    await showList();
+  });
+
+  const id = new URLSearchParams(location.search).get('id');
+  try {
+    if (id) {
+      const a = await get(id);
+      if (a) showDoc(a);
+      else empty('That agreement is not saved in this browser.');
+    } else await showList();
+  } catch {
+    empty('This browser does not let the site keep saved agreements.');
+  }
+</script>
