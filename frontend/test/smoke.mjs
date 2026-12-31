@@ -26,7 +26,18 @@ async function check(name, path, ...needles) {
 await check('homepage live feed', '/', '/ Live contracts', '/ Latest agreements', 'class="sl-feed"');
 await check('navbar wordmark', '/', 'href="https://arthur.law/"', 'ARTHUR<i>.</i>SOUZA<i>.</i>RODRIGUES', 'class="mbar"');
 await check('archive pagination', '/agreements/1', 'agreements</h1>', 'class="pagination"', 'class="sl-filters-col"');
-await check('detail markdown shell', '/agreement/103', 'class="prose"', 'View original filing');
+// Agreement ids are UUIDs that differ per database: take the newest one with text from the feed.
+const feed = await (await fetch(`${BASE}/`)).text();
+let doc = '/agreement/none';
+for (const [, path] of feed.matchAll(/href="(\/agreement\/[^"#?]+)"/g)) {
+  if ((await (await fetch(`${BASE}${path}`)).text()).includes('id="shelf-state"')) {
+    doc = path;
+    break;
+  }
+}
+await check('detail markdown shell', doc, 'class="prose"', 'View original filing');
+await check('agreement shelf', doc, 'id="shelf-state"', 'data-print', '@bottom-left');
+await check('saved page', '/saved', 'id="saved-list"');
 await check('search page form', '/search', 'class="sl-search-row', 'role="search"');
 await check('search results', '/search?q=agreement', 'results for', 'class="sl-doc"');
 

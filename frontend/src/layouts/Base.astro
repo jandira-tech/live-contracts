@@ -19,6 +19,7 @@ const path = Astro.url.pathname;
 const isHome = path === '/';
 const isBrowse = path.startsWith('/agreement'); // /agreements/* and /agreement/*
 const isSearch = path.startsWith('/search');
+const isSaved = path.startsWith('/saved');
 ---
 
 <!doctype html>
@@ -53,6 +54,7 @@ const isSearch = path.startsWith('/search');
             <li><a class:list={[{ 'is-current': isHome }]} href="/"><span class="live" aria-hidden="true"></span>Live</a></li>
             <li><a class:list={[{ 'is-current': isBrowse }]} href="/agreements/1">Browse</a></li>
             <li><a class:list={[{ 'is-current': isSearch }]} href="/search">Search</a></li>
+            <li><a class:list={[{ 'is-current': isSaved }]} href="/saved">Saved</a></li>
             <li><a class="nav-contact" href="https://arthur.law/contact/">Contact →</a></li>
           </ul>
           <div class="sizes" aria-label="Text size">
@@ -97,6 +99,7 @@ const isSearch = path.startsWith('/search');
       <a class:list={[{ 'is-current': isHome }]} href="/"><b></b>Live</a>
       <a class:list={[{ 'is-current': isBrowse }]} href="/agreements/1"><b></b>Browse</a>
       <a class:list={[{ 'is-current': isSearch }]} href="/search"><b></b>Search</a>
+      <a class:list={[{ 'is-current': isSaved }]} href="/saved"><b></b>Saved</a>
     </nav>
     <script is:inline>
       // Text-size toggle: same control and storage shape as prompting-for-attorneys.
