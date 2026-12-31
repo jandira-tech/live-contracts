@@ -1,0 +1,37 @@
+name: frontend
+
+on:
+  push:
+    paths: ['frontend/**', '.github/workflows/frontend.yml']
+  pull_request:
+    paths: ['frontend/**', '.github/workflows/frontend.yml']
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/package.json
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Design-system and font guards (no server needed)
+        run: |
+          pnpm test:fonts
+          pnpm test:design
+      - name: Type check
+        run: |
+          pnpm check
+          pnpm exec tsc -p scripts/tsconfig.json --noEmit
+      - name: Unit tests (Workers pool, local D1)
+        run: pnpm test:unit
+      - name: Build
+        run: pnpm build

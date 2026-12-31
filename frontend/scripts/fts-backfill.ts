@@ -1,65 +1,78 @@
 #!/usr/bin/env node
 /**
- * One-off, resumable backfill of the FTS5 index (migration 0003) for rows that
- * existed before the triggers did. Runs through wrangler so it works against the
- * local miniflare D1 and the remote database alike, in chunks small enough for
- * D1's per-statement limits. Re-running is safe: it only indexes missing ids.
+ * Backfill the FTS5 index (migration 0003) for rows that predate its triggers.
+ * Runs `wrangler d1 execute` with an argument array (never a shell string), one
+ * chunk at a time. Logic and safety checks live in fts-backfill-core.ts.
  *
- *   pnpm db:fts-backfill            # local
- *   pnpm db:fts-backfill --remote
- *   pnpm db:fts-backfill --remote --env staging
+ *   pnpm db:fts-backfill -- --remote --to <max rowid>          # production, producer stopped
+ *   pnpm db:fts-backfill -- --remote --to <M> --from <last hi>  # resume after an abort
+ *   pnpm db:fts-backfill -- --local [--persist-to <dir>]        # local miniflare D1
+ *
+ * Try `INSERT INTO exhibits_fts(exhibits_fts) VALUES('rebuild')` first: it is one
+ * atomic statement and rolls back cleanly if it exceeds D1's time budget.
  */
-import { spawnSync } from 'node:child_process';
-
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import {
+  EXIT,
+  execFailure,
+  parseArgs,
+  parseWranglerJson,
+  runBackfill,
+  type Deps,
+  type ExecResult,
+  type Opts,
+} from './fts-backfill-core.ts';
 import { WRANGLER_BIN } from './wrangler.ts';
 
-const args = process.argv.slice(2);
-const remote = args.includes('--remote');
-const envIdx = args.indexOf('--env');
-const env = envIdx >= 0 ? args[envIdx + 1] : undefined;
-const CHUNK = Number(process.env.FTS_CHUNK ?? 250);
-const DB = env === 'staging' ? 'sec-ex10-staging' : 'sec-ex10';
+const run = promisify(execFile);
+const PROBE_TIMEOUT_MS = 10_000;
 
-const SQL = `INSERT INTO exhibits_fts(id, description, markdown)
-  SELECT e.id, coalesce(e.description, ''), coalesce(e.markdown, '')
-  FROM exhibits e WHERE NOT EXISTS (SELECT 1 FROM exhibits_fts f WHERE f.id = e.id)
-  ORDER BY e.id LIMIT ${CHUNK}`;
-
-type D1Result = { results?: Record<string, unknown>[] };
-
-function exec(sql: string): D1Result[] {
-  const cmd = [WRANGLER_BIN, 'd1', 'execute', DB, remote ? '--remote' : '--local', '--json', '--command', sql];
-  if (env) cmd.push('--env', env);
-  const proc = spawnSync(process.execPath, cmd, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  if (proc.error) throw proc.error;
-  const out = proc.stdout;
-  const err = proc.stderr;
-  if (proc.status !== 0) throw new Error(err || out);
-  return JSON.parse(out.slice(out.indexOf('[')));
+function wranglerExec(opts: Opts) {
+  return async (sql: string): Promise<ExecResult> => {
+    const args = [WRANGLER_BIN, 'd1', 'execute', opts.db, `--${opts.mode}`, '--json', '--command', sql];
+    if (opts.persistTo) args.push('--persist-to', opts.persistTo);
+    let stdout: string;
+    try {
+      ({ stdout } = await run(process.execPath, args, { maxBuffer: 64 * 1024 * 1024 }));
+    } catch (e) {
+      const err = e as { stdout?: string; stderr?: string; message: string };
+      throw execFailure(err.stdout, err.stderr, err.message);
+    }
+    return parseWranglerJson(stdout);
+  };
 }
 
-// Progress is measured as the number of exhibits still missing from the index,
-// not from `meta.changes` (local `wrangler --json` omits it) and not from the
-// total FTS row count (concurrent trigger writes would skew that and end or
-// extend the loop wrongly). Stop when nothing is missing; fail if a chunk
-// makes no progress instead of spinning.
-const MISSING = `SELECT count(*) AS n FROM exhibits e
-  WHERE NOT EXISTS (SELECT 1 FROM exhibits_fts f WHERE f.id = e.id)`;
-
-function missingRows(): number {
-  const n = Number(exec(MISSING)[0]?.results?.[0]?.n);
-  if (!Number.isFinite(n)) throw new Error('could not count exhibits missing from exhibits_fts');
-  return n;
+async function main(): Promise<number> {
+  let opts: Opts;
+  try {
+    opts = parseArgs(process.argv.slice(2).filter((a: string) => a !== '--'));
+  } catch (e) {
+    console.error((e as Error).message);
+    return EXIT.USAGE;
+  }
+  const deps: Deps = {
+    exec: wranglerExec(opts),
+    probe: async (url) => {
+      const t0 = performance.now();
+      try {
+        const res = await fetch(url, {
+          headers: { 'user-agent': 'fts-backfill' },
+          signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+        });
+        return { status: res.status, ms: Math.round(performance.now() - t0) };
+      } catch {
+        return { status: 0, ms: Math.round(performance.now() - t0) };
+      }
+    },
+    log: (line) => console.log(line),
+    sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+  };
+  console.log(`backfill ${opts.db} (${opts.mode}) from=${opts.from} to=${opts.to ?? 'max(rowid)'} chunk=${opts.chunk}`);
+  return (await runBackfill(deps, opts)).code;
 }
 
-let missing = missingRows();
-const start = missing;
-console.log(`missing ${missing}`);
-while (missing > 0) {
-  exec(SQL);
-  const next = missingRows();
-  if (next >= missing) throw new Error(`no progress: ${next} exhibits still missing from exhibits_fts`);
-  console.log(`indexed ${missing - next}, missing ${next}`);
-  missing = next;
-}
-console.log(`done: ${start} exhibits were missing, 0 remain`);
+process.exitCode = await main().catch((e: unknown) => {
+  console.error(`EXEC_FAILED: ${(e as Error).message}`);
+  return EXIT.EXEC_FAILED;
+});
