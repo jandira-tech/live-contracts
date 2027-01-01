@@ -23,10 +23,11 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - name: Design-system and font guards (no server needed)
+      - name: Design-system, font, and ws override guards (no server needed)
         run: |
           pnpm test:fonts
           pnpm test:design
+          pnpm test:ws
       - name: Type check
         run: |
           pnpm check

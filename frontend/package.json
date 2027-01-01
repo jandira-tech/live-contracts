@@ -15,6 +15,7 @@
     "sync": "astro sync",
     "test:fonts": "node test/fonts.mjs",
     "test:design": "node test/design-system.mjs",
+    "test:ws": "node test/ws-override.mjs",
     "test:smoke": "node test/smoke.mjs",
     "test:unit": "vitest run",
     "fmt": "oxfmt",
