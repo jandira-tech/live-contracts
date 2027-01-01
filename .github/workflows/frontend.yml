@@ -28,6 +28,7 @@ jobs:
           pnpm test:fonts
           pnpm test:design
           pnpm test:ws
+          pnpm test:smoke-ids
       - name: Type check
         run: |
           pnpm check
