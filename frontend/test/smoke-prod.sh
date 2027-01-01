@@ -24,7 +24,9 @@ t "search hits (markdown)" "text/markdown; charset=utf-8 1" "${md##*$'\n'} $(pri
 p1=$(curl -s -m 30 -A 'Mozilla/5.0 (smoke)' -w '\n%{http_code}' "$H/search?q=agreement&page=1")
 p2=$(curl -s -m 30 -A 'Mozilla/5.0 (smoke)' -w '\n%{http_code}' "$H/search?q=agreement&page=2")
 tot(){ printf '%s' "${1%$'\n'*}" | grep -o -m1 '<strong>[0-9,]*</strong> result'; }
-firstid(){ printf '%s' "${1%$'\n'*}" | grep -o -m1 'data-id="[0-9]*"'; }
+# Exhibit ids are UUIDv7 strings, not integers. Matching only digits made AC 3.3
+# report empty ids even when page 1 and page 2 returned different cards.
+firstid(){ printf '%s' "${1%$'\n'*}" | grep -o -m1 'data-id="[^"]*"'; }
 t "pagination status (AC 3.3)" "200 200" "${p1##*$'\n'} ${p2##*$'\n'}"
 t "pagination totals (AC 3.3)" "$(tot "$p1")" "$(tot "$p2")"
 if [ -n "$(firstid "$p1")" ] && [ "$(firstid "$p1")" != "$(firstid "$p2")" ]; then echo "ok   pagination first result differs (AC 3.3)"; else echo "FAIL pagination first result (AC 3.3): '$(firstid "$p1")' vs '$(firstid "$p2")'"; fail=1; fi
